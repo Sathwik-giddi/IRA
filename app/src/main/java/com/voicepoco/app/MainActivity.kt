@@ -5,8 +5,10 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -62,42 +64,59 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Ui.INK)
-            setPadding(pad, pad, pad, pad)
+            setPadding(pad, Ui.dp(this@MainActivity, 20), pad, pad)
         }
 
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        top.addView(Ui.text(this, "IRA", 18f, Ui.BONE, true),
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        kicker = Ui.text(this, "OFFLINE", 12f, Ui.MUTED, true)
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        brand.addView(Ui.label(this@MainActivity, "Voice instrument", Ui.withAlpha(Ui.ACCENT, 0xCC)))
+        brand.addView(Ui.text(this@MainActivity, "IRA", 22f, Ui.BONE, true).apply {
+            setPadding(0, Ui.dp(this@MainActivity, 4), 0, 0)
+            letterSpacing = 0.08f
+        })
+        top.addView(brand, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        kicker = Ui.text(this, "OFFLINE", 11f, Ui.MUTED, true).apply {
+            letterSpacing = 0.12f
+            setPadding(Ui.dp(this@MainActivity, 10), Ui.dp(this@MainActivity, 6), Ui.dp(this@MainActivity, 10), Ui.dp(this@MainActivity, 6))
+            background = Ui.rounded(Ui.SURFACE, Ui.dp(this@MainActivity, 14), Ui.dp(this@MainActivity, 1), Ui.LINE)
+        }
         top.addView(kicker)
         root.addView(top)
 
-        headline = Ui.text(this, "", 30f, Ui.BONE, true).apply {
-            setPadding(0, Ui.dp(this@MainActivity, 28), 0, 0)
-            setLineSpacing(Ui.dp(this@MainActivity, 3).toFloat(), 1f)
+        headline = Ui.text(this, "", 28f, Ui.BONE, true).apply {
+            setPadding(0, Ui.dp(this@MainActivity, 26), 0, 0)
+            setLineSpacing(Ui.dp(this@MainActivity, 4).toFloat(), 1f)
         }
         root.addView(headline)
+        root.addView(Ui.text(this, "Say the wake word, or tap the orb to speak.", 13f, Ui.MUTED).apply {
+            setPadding(0, Ui.dp(this@MainActivity, 8), 0, 0)
+            setLineSpacing(Ui.dp(this@MainActivity, 2).toFloat(), 1f)
+        })
 
         val orbWrap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(0, Ui.dp(this@MainActivity, 28), 0, Ui.dp(this@MainActivity, 28))
+            setPadding(0, Ui.dp(this@MainActivity, 30), 0, Ui.dp(this@MainActivity, 22))
         }
-        orb = Ui.text(this, "ira", 22f, Ui.BONE, true).apply {
+        orb = Ui.text(this, "tap to\nlisten", 14f, Ui.BONE, true).apply {
             gravity = Gravity.CENTER
             isClickable = true
             isFocusable = true
             contentDescription = "Start or stop listening"
-            background = Ui.pressable(this@MainActivity, this, Ui.withAlpha(Ui.ACCENT, 0x33)).background
+            letterSpacing = 0.06f
+            setLineSpacing(Ui.dp(this@MainActivity, 2).toFloat(), 1f)
+            background = Ui.rounded(Ui.SURFACE, Ui.dp(this@MainActivity, 70), Ui.dp(this@MainActivity, 1), Ui.BORDER)
+            foreground = RippleDrawable(ColorStateList.valueOf(Ui.withAlpha(Ui.ACCENT, 0x33)), null, Ui.rounded(Color.WHITE, Ui.dp(this@MainActivity, 70)))
             setOnClickListener { toggleVoice() }
         }
-        orbWrap.addView(orb, LinearLayout.LayoutParams(Ui.dp(this@MainActivity, 132), Ui.dp(this@MainActivity, 132)))
+        orbWrap.addView(orb, LinearLayout.LayoutParams(Ui.dp(this@MainActivity, 140), Ui.dp(this@MainActivity, 140)))
         orbHint = Ui.text(this, "", 12f, Ui.MUTED).apply {
             gravity = Gravity.CENTER
             setPadding(0, Ui.dp(this@MainActivity, 14), 0, 0)
+            letterSpacing = 0.03f
         }
         orbWrap.addView(orbHint, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -105,13 +124,14 @@ class MainActivity : Activity() {
         ).apply { gravity = Gravity.CENTER_HORIZONTAL })
         root.addView(orbWrap)
 
-        freezeButton = Ui.text(this, "Freeze IRA", 15f, Ui.BONE, true).apply {
+        freezeButton = Ui.text(this, "Freeze IRA", 14f, Ui.BONE, true).apply {
             gravity = Gravity.CENTER
-            setPadding(0, Ui.dp(this@MainActivity, 15), 0, Ui.dp(this@MainActivity, 15))
-            background = Ui.rounded(Ui.DANGER, Ui.dp(this@MainActivity, 24))
+            setPadding(0, Ui.dp(this@MainActivity, 14), 0, Ui.dp(this@MainActivity, 14))
+            background = Ui.rounded(Ui.RAISED, Ui.dp(this@MainActivity, 16), Ui.dp(this@MainActivity, 1), Ui.withAlpha(Ui.DANGER, 0x66))
             isClickable = true
             isFocusable = true
             contentDescription = "Freeze IRA and stop all services"
+            foreground = RippleDrawable(ColorStateList.valueOf(Ui.withAlpha(Ui.DANGER, 0x22)), null, Ui.rounded(Color.WHITE, Ui.dp(this@MainActivity, 16)))
             setOnClickListener { toggleFreeze() }
         }
         root.addView(freezeButton, LinearLayout.LayoutParams(
@@ -123,8 +143,8 @@ class MainActivity : Activity() {
         }
         root.addView(freezeHint)
 
-        root.addView(Ui.text(this, "Mode", 12f, Ui.MUTED).apply {
-            setPadding(0, Ui.dp(this@MainActivity, 6), 0, Ui.dp(this@MainActivity, 8))
+        root.addView(Ui.label(this, "Modes").apply {
+            setPadding(0, Ui.dp(this@MainActivity, 18), 0, Ui.dp(this@MainActivity, 10))
         })
         modeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val modeScroll = HorizontalScrollView(this).apply {
@@ -133,9 +153,6 @@ class MainActivity : Activity() {
         }
         root.addView(modeScroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ))
-        root.addView(View(this), LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this@MainActivity, 10)
         ))
         modeHint = Ui.text(this, "", 12f, Ui.MUTED).apply {
             setPadding(0, Ui.dp(this@MainActivity, 10), 0, 0)
@@ -260,21 +277,7 @@ class MainActivity : Activity() {
         refresh()
     }
 
-    private fun chip(label: String, active: Boolean, onClick: () -> Unit): TextView {
-        return Ui.text(this, label, 13f, if (active) Ui.INK else Ui.BONE, active).apply {
-            setPadding(Ui.dp(this@MainActivity, 13), Ui.dp(this@MainActivity, 8),
-                Ui.dp(this@MainActivity, 13), Ui.dp(this@MainActivity, 8))
-            background = Ui.rounded(
-                if (active) Ui.ACCENT else Ui.SURFACE,
-                Ui.dp(this@MainActivity, 20),
-                if (active) 0 else Ui.dp(this@MainActivity, 1),
-                Ui.BORDER
-            )
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { onClick() }
-        }
-    }
+    private fun chip(label: String, active: Boolean, onClick: () -> Unit): TextView = Ui.pill(this, label, active, onClick)
 
     private fun toggleAct() {
         val p = getSharedPreferences(BubbleService.PREFS, MODE_PRIVATE)
@@ -293,6 +296,10 @@ class MainActivity : Activity() {
             return
         }
         val next = !prefs.getBoolean(BubbleService.KEY_BIG_MODEL, false)
+        if (next && !ModelPolicy.canRun(DeviceProfile.ramMb(this), DeviceProfile.is64Bit(), ModelCatalog.big)) {
+            Toast.makeText(this, "Qwen 1.5B needs 8GB+ RAM (64-bit). Staying on FunctionGemma 270M.", Toast.LENGTH_LONG).show()
+            return
+        }
         prefs.edit().putBoolean(BubbleService.KEY_BIG_MODEL, next).apply()
         Toast.makeText(this,
             if (next) "Qwen 1.5B selected. Restart IRA to apply." else "FunctionGemma 270M selected. Restart IRA to apply.",
@@ -364,40 +371,46 @@ class MainActivity : Activity() {
             else -> "Ready when you are."
         }
         orb.text = when {
-            frozen -> "off"
-            mic -> "ira"
-            else -> "allow"
+            frozen -> "paused"
+            listening -> "listening"
+            mic -> "ready"
+            else -> "allow mic"
         }
         orbHint.text = when {
-            frozen -> "Tap Resume below"
-            !mic -> "Needs the microphone"
-            listening -> "Tap to stop"
-            else -> "Tap to start"
+            frozen -> "Resume below to bring IRA back."
+            !mic -> "Microphone access is required."
+            listening -> "Tap to stop listening."
+            else -> "Tap to start. Wake word also works."
         }
         orb.contentDescription = when {
             frozen -> "IRA is frozen"
             listening -> "Stop listening"
             else -> "Start listening"
         }
-        val r = Ui.dp(this, 66)
+        val r = Ui.dp(this, 70)
         orb.background = Ui.rounded(
-            Ui.SURFACE,
+            if (listening) Ui.withAlpha(Ui.ACCENT, 0x22) else Ui.SURFACE,
             r,
-            if (listening) Ui.dp(this, 3) else Ui.dp(this, 2),
+            if (listening) Ui.dp(this, 2) else Ui.dp(this, 1),
             when {
-                frozen -> Ui.WARN
+                frozen -> Ui.withAlpha(Ui.WARN, 0x88)
                 listening -> Ui.ACCENT
                 else -> Ui.BORDER
             }
         )
-        orb.setTextColor(if (mic && !frozen) Ui.BONE else Ui.MUTED)
+        orb.setTextColor(if (frozen) Ui.MUTED else if (listening) Ui.ACCENT else Ui.BONE)
         orb.isEnabled = !frozen
-        orb.alpha = if (frozen) 0.45f else 1f
+        orb.alpha = if (frozen) 0.55f else 1f
 
         freezeButton.text = if (frozen) "Resume IRA" else "Freeze IRA"
         freezeButton.contentDescription = if (frozen) "Resume IRA and restart services" else "Freeze IRA and stop all services"
-        freezeButton.setTextColor(if (frozen) Ui.INK else Ui.BONE)
-        freezeButton.background = Ui.rounded(if (frozen) Ui.WARN else Ui.DANGER, Ui.dp(this, 24))
+        freezeButton.setTextColor(if (frozen) Ui.WARN else Ui.withAlpha(Ui.DANGER, 0xDD))
+        freezeButton.background = Ui.rounded(
+            Ui.RAISED,
+            Ui.dp(this, 16),
+            Ui.dp(this, 1),
+            Ui.withAlpha(if (frozen) Ui.WARN else Ui.DANGER, 0x66)
+        )
         freezeHint.text = if (frozen) {
             "Frozen. Nothing is listening or acting."
         } else {

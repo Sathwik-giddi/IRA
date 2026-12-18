@@ -30,12 +30,15 @@ class ModelBrain(private val context: Context) : Brain {
     private val modelFile: File by lazy {
         val small = ModelCatalog.file(context, ModelCatalog.small)
         val big = ModelCatalog.file(context, ModelCatalog.big)
-        val wantBig = context.getSharedPreferences(BubbleService.PREFS, Context.MODE_PRIVATE)
-            .getBoolean(BubbleService.KEY_BIG_MODEL, false)
+        val prefs = context.getSharedPreferences(BubbleService.PREFS, Context.MODE_PRIVATE)
+        val wantBig = prefs.getBoolean(BubbleService.KEY_BIG_MODEL, false)
+        val ram = DeviceProfile.ramMb(context)
+        val canBig = ModelPolicy.canRun(ram, DeviceProfile.is64Bit(), ModelCatalog.big)
         when {
-            wantBig && big.isFile -> big
+            wantBig && big.isFile && canBig -> big
             small.isFile -> small
-            else -> big
+            big.isFile && canBig -> big
+            else -> small
         }
     }
     private val bigModel: Boolean get() = modelFile.name == ModelCatalog.BIG_FILE

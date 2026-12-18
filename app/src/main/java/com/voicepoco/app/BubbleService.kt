@@ -322,18 +322,18 @@ class BubbleService : Service() {
     private fun startListening(ms: Long) {
         AssistantService.LogI("listen start ms=" + ms + " tts=" + ttsId)
         stopSpeaking()
-        engine?.pause()
         main.postDelayed({
-            engine?.pause()
-            val c = stt
-            if (c == null) {
-                engine?.resumeWake()
+            if (Modes.current(this) != "quiet") {
+                if (tone == null) tone = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 45)
+                runCatching { tone?.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 120) }
+            }
+            val e = engine
+            if (e != null) {
+                // Prefer offline Vosk command capture (bundled model) over network SpeechRecognizer.
+                e.listenCommand(ms)
             } else {
-                if (Modes.current(this) != "quiet") {
-                    if (tone == null) tone = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 45)
-                    runCatching { tone?.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 120) }
-                }
-                c.listen(ms)
+                val c = stt
+                if (c != null) c.listen(ms) else engine?.resumeWake()
             }
         }, 220)
     }
@@ -546,7 +546,7 @@ class BubbleService : Service() {
     }
 
     private fun askRing() {
-        speakThen("Say answer or decline.") { engine?.listenCommand(6000) }
+        speakThen("Say answer or decline.") { startListening(6000) }
     }
 
     private fun ringAnswer(text: String) {
@@ -759,31 +759,38 @@ class BubbleService : Service() {
     private fun showCard(text: String) {
         if (!canOverlay()) return
         val existing = cardText
-        if (existing != null && cardView != null) { existing.text = text; return }
+        if (existing != null && cardView != null) {
+            existing.animate().alpha(1f).setDuration(120).start()
+            existing.text = text
+            return
+        }
         val tv = TextView(this).apply {
             this.text = text
-            textSize = 15f
+            textSize = 14f
             setTextColor(Ui.BONE)
-            setPadding(dp(16), dp(14), dp(6), dp(14))
+            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
+            setLineSpacing(dp(2).toFloat(), 1f)
+            setPadding(dp(18), dp(16), dp(8), dp(16))
             maxLines = 6
         }
         val close = TextView(this).apply {
             this.text = "✕"
-            textSize = 16f
+            textSize = 14f
             setTextColor(Ui.MUTED)
             gravity = Gravity.CENTER
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
             setOnClickListener { dismissSession() }
         }
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = GradientDrawable().apply {
-                setColor(Ui.SURFACE)
-                cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), Ui.BORDER)
+                setColor(Ui.RAISED)
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), Ui.LINE)
             }
-            elevation = dp(8).toFloat()
+            elevation = dp(10).toFloat()
+            alpha = 0.96f
             addView(tv, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(close)
         }
@@ -811,7 +818,10 @@ class BubbleService : Service() {
         }
         cardView = row
         cardText = tv
+        row.translationY = dp(10).toFloat()
+        row.alpha = 0f
         runCatching { wm.addView(row, lp) }
+        row.animate().translationY(0f).alpha(0.96f).setDuration(180).start()
     }
 
     private fun showNote(text: String) {
